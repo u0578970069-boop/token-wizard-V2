@@ -1,0 +1,109 @@
+Build a production-ready MVP of a “token-metered, pay-as-you-go ChatGPT-style” web app on Replit, following this spec.
+
+## Core idea
+A chat app on the OpenAI API with a prepaid wallet. Every request is token-metered, costed from model pricing, and debited from the user’s balance. Balance ≤ 0 → hard-stop. Include an optional prompt-compression layer to cut token usage. Show transparent per-turn costs/tokens and a ledger.
+
+## Tech/Project layout (single Replit process)
+- Backend: Python 3.11, FastAPI + Uvicorn.
+- Frontend: React + Vite (TypeScript) living in `/frontend`. Build to `/frontend/dist` and serve via FastAPI `StaticFiles` so the whole app runs in one process/port (Replit limitation).
+- DB: Postgres (Neon or other managed; `DATABASE_URL` env var). Use SQLAlchemy + Alembic for migrations.
+- Cache/limits: Optional Redis (Upstash) for rate limiting & idempotency.
+- Payments PSP abstraction with Stripe implementation first; stubs for PayPal, Alipay, FPS.
+- OpenAI SDK for chat + token usage; `tiktoken` fallback for estimates.
+- Compression: pluggable service (LLMLingua-style) with 3 modes (Aggressive / Balanced / Lossless-ish).
+
+Project structure:
+- `/app` (FastAPI services, routers, models)
+  - `auth/` (Google OAuth + email/pass; email verification; optional TOTP 2FA)
+  - `billing/` (wallet, ledger, payments, webhooks)
+  - `chat/` (estimate/send endpoints, streaming, metering)
+  - `compression/` (compressor adapter, guardrails)
+  - `admin/` (read-only APIs + actions with audit logs)
+  - `core/` (db, config, logging, middleware, rate limits, pricing table loader)
+- `/frontend` (Vite React app)
+- `alembic/` (migrations)
+- `replit.nix`, `Procfile` (run Uvicorn; Vite built assets are static)
+- `seed.py`, `README.md`
+
+## Environment & config
+Use env vars: `DATABASE_URL`, `REDIS_URL` (optional), `OPENAI_API_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `OAUTH_GOOGLE_CLIENT_ID`, `OAUTH_GOOGLE_CLIENT_SECRET`, `JWT_SECRET`, `APP_BASE_URL`.
+Pricing lives in `config/model_pricing.json` (versioned; input/output per-1k).
+
+## Data model (MVP)
+Tables with indices/FKs:
+- `users(id, email, provider, password_hash?, email_verified, created_at, last_login_at, locale, currency)`
+- `sessions(id, user_id, refresh_token_hash, expires_at, created_at)`
+- `wallets(user_id PK/FK, balance_minor, currency, auto_recharge_enabled, auto_amount_minor, threshold_minor, monthly_cap_minor)`
+- `ledger_entries(id, user_id, type{credit|debit}, amount_minor, currency, method{chat|topup|refund|chargeback|adjustment}, reference_id, metadata_json, created_at)` — append-only, double-entry.
+- `payments(id, user_id, psp, method_details_json, status, amount_minor, currency, intent_id, event_ids_json, created_at)`
+- `conversations(id, user_id, title, created_at, archived_at?)`
+- `messages(id, conversation_id, role, content_json, model, temperature, max_tokens, compression_mode, created_at)`
+- `usage_samples(id, message_id, prompt_tokens, completion_tokens, prompt_tokens_precompress, compression_ratio, cost_minor, latency_ms)`
+- `admin_audit(id, admin_user_id, action, target_user_id?, reason, metadata_json, created_at)`
+
+Provide Alembic migrations.
+
+## Auth
+- Google OAuth (OpenID Connect) and email/password.
+- Email verification; optional TOTP 2FA.
+- JWT access + refresh; CSRF protection on cookie flows.
+- Rate-limit login/signup.
+
+## Payments & wallet
+- PSP abstraction: `PaymentProvider` interface. Implement `StripeProvider` (cards now; leave `PayPalProvider`, `AlipayProvider`, `FPSProvider` as TODO with clear interfaces).
+- Webhooks: `/webhooks/psp/stripe` (idempotent handling).
+- Top-up flow: create intent → succeed → create **Credit** ledger entry → update cached balance atomically.
+- Auto-recharge: threshold + amount + monthly cap (stored in `wallets`), pause/resume; on failure auto-disable and notify.
+- Chargebacks/refunds: create matching ledger entries; link to PSP event ids.
+
+## Chat & metering
+Endpoints:
+- `POST /chat/estimate` → estimate tokens (pre/post compression) and cost using pricing config.
+- `POST /chat/send` (idempotency key) → optional compression → OpenAI call (stream SSE) → record actual usage → **Debit** ledger entry → return tokens_in, tokens_out, cost, new balance.
+Rules:
+- Hard-stop: if `ProjectedBalance < 0`, block with a paywall payload.
+- Cost formula: `(prompt_tokens * price_in_per_1k + completion_tokens * price_out_per_1k)/1000`.
+- Use OpenAI usage fields when available; fallback to `tiktoken`.
+
+## Compression layer
+- Modes: Aggressive / Balanced (default) / Lossless-ish.
+- Guardrails: skip compression for short prompts, obvious code/JSON, or when semantic similarity (embeddings cosine) drops below threshold.
+- Telemetry: compression time, tokens saved, similarity score, bypass reason.
+
+## UI (React + Vite)
+Pages:
+- Chat: ChatGPT-style UI with token & $ chips per turn; session subtotal; model/temperature controls; toggle compression; low-balance banner; one-click top-up modal.
+- Auth: login/signup (Google + email/pass), email verify, 2FA setup.
+- Wallet: balance widget, top-up presets, auto-recharge settings, invoices/usage CSV download.
+- Admin: user search, balances, ledger view, manual credits/debits (with audit log), usage charts.
+- Settings: default model, compression mode, invoices list.
+Accessibility: keyboard navigation, labels, high-contrast toggle.
+
+## Notifications
+- Email (console backend in dev): receipts, low balance, auto-recharge events.
+- In-app toasts/banners for billing and savings tips.
+
+## Observability, security, reliability
+- OpenTelemetry traces (compression → OpenAI call → render), structured JSON logs.
+- Rate limits per IP/user; CAPTCHA on abuse.
+- Retries with idempotency keys for payments and chat.
+- PCI SAQ-A posture (hosted fields/PSP tokens only). Encrypt secrets at rest; KMS placeholder.
+
+## Deliverables
+1) Running app on Replit (single web process) serving React build via FastAPI.
+2) Seed script to create a test user and add $10 credit.
+3) Example Stripe webhook event handling (test mode).
+4) Sample `model_pricing.json` and a nightly validation job stub.
+5) README with:
+   - How to set env vars on Replit
+   - How to run Alembic migrations
+   - Local dev vs deployed notes
+   - Test plan covering: top-up → chat spend → hard-stop → auto-recharge.
+
+## Acceptance checks (automate simple tests)
+- Compression enabled yields ≥20% median token reduction on a small benchmark set without notable quality loss.
+- Ledger debit matches calculated cost within ±0.1% rounding.
+- Hard-stop blocks when balance would go negative and shows top-up flow.
+- Admin manual credit creates audit log entry.
+
+Now scaffold the repo, implement the endpoints/UI, and wire the Stripe flow end-to-end. Keep code clean, typed, and production-oriented.
