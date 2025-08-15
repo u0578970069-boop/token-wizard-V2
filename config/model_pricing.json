@@ -1,0 +1,49 @@
+{
+  "version": "2024-08-15",
+  "lastUpdated": "2024-08-15T00:00:00Z",
+  "models": {
+    "gpt-4o": {
+      "input_per_1k": 0.005,
+      "output_per_1k": 0.015,
+      "context_length": 128000,
+      "description": "Most advanced model with vision capabilities"
+    },
+    "gpt-4o-mini": {
+      "input_per_1k": 0.00015,
+      "output_per_1k": 0.0006,
+      "context_length": 128000,
+      "description": "Affordable and intelligent small model"
+    },
+    "gpt-4": {
+      "input_per_1k": 0.03,
+      "output_per_1k": 0.06,
+      "context_length": 8192,
+      "description": "High-intelligence flagship model"
+    },
+    "gpt-4-32k": {
+      "input_per_1k": 0.06,
+      "output_per_1k": 0.12,
+      "context_length": 32768,
+      "description": "Same capabilities as GPT-4 with 4x context length"
+    },
+    "gpt-3.5-turbo": {
+      "input_per_1k": 0.001,
+      "output_per_1k": 0.002,
+      "context_length": 16385,
+      "description": "Fast, inexpensive model for simple tasks"
+    },
+    "gpt-3.5-turbo-16k": {
+      "input_per_1k": 0.003,
+      "output_per_1k": 0.004,
+      "context_length": 16385,
+      "description": "Same capabilities as GPT-3.5 Turbo with 4x context length"
+    }
+  },
+  "defaultModel": "gpt-4o",
+  "compressionSavings": {
+    "aggressive": 0.35,
+    "balanced": 0.22,
+    "lossless": 0.10,
+    "off": 0.0
+  }
+}
