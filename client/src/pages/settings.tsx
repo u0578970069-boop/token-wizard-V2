@@ -237,7 +237,18 @@ export default function Settings() {
                   </div>
                   <Button 
                     variant="outline"
-                    onClick={() => window.location.href = '/api/logout'}
+                    onClick={async () => {
+                      try {
+                        await fetch('/api/auth/logout', { 
+                          method: 'POST',
+                          credentials: 'include'
+                        });
+                        window.location.href = '/auth';
+                      } catch (error) {
+                        console.error('Logout failed:', error);
+                        window.location.href = '/auth';
+                      }
+                    }}
                   >
                     Sign Out
                   </Button>
