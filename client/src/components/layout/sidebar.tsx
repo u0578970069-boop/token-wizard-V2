@@ -146,7 +146,18 @@ export default function Sidebar({
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => window.location.href = '/api/logout'}
+            onClick={async () => {
+              try {
+                await fetch('/api/auth/logout', { 
+                  method: 'POST',
+                  credentials: 'include'
+                });
+                window.location.href = '/auth';
+              } catch (error) {
+                console.error('Logout failed:', error);
+                window.location.href = '/auth';
+              }
+            }}
             className="text-slate-400 hover:text-slate-600 p-2"
           >
             <i className="fas fa-sign-out-alt text-sm"></i>
