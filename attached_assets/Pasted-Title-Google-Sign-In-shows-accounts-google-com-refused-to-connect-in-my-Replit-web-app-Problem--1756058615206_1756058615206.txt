@@ -1,0 +1,74 @@
+Title: Google Sign-In shows “accounts.google.com refused to connect” in my Replit web app
+
+Problem:
+When I click “Sign in with Google” in my Replit-hosted app, the login window/frame fails with: “accounts.google.com refused to connect.” I’m trying to use Google OAuth for user auth.
+
+Steps to reproduce:
+
+Open my app: [https://<repl-name>.<username>.repl.co]
+
+Click Sign in with Google.
+
+Observe the error instead of the Google auth screen.
+
+What I expect:
+Google’s OAuth consent screen → redirect back to my callback URL with auth code.
+
+What happens instead:
+An embedded view/iframe (Replit preview) shows “accounts.google.com refused to connect.”
+
+Environment:
+
+Repl URL: [link]
+
+Tech stack: [Flask/Node/Django/etc.], [auth library & version, e.g., google-auth, NextAuth, Passport, Firebase Auth, etc.]
+
+OAuth client type: [Web application]
+
+Authorized redirect URIs in Google Cloud Console:
+
+[https://<repl-name>.<username>.repl.co/auth/google/callback]
+
+(If using Replit’s preview) [https://<repl-name>.<username>.repl.co/__replauth?provider=google] or your framework’s exact callback
+
+Cookie/SameSite settings: [None; Secure] (if applicable)
+
+Code/config (minimal):
+
+// Where I initialize Google OAuth / client
+[short snippet of your Google auth config showing client_id, redirect_uri, and ux_mode=’popup’ or ’redirect’]
+
+// Callback route
+[short snippet showing you read the code and exchange tokens]
+
+
+Troubleshooting done:
+
+Confirmed redirect URI exactly matches (scheme, host, path) in Google Cloud Console.
+
+Tried opening the app in a new browser tab (outside the Replit preview iframe).
+
+Tested ux_mode: 'popup' vs ux_mode: 'redirect' (for Google Identity Services).
+
+Ensured cookies allow third-party usage if needed (SameSite=None; Secure over HTTPS).
+
+Checked browser console & network logs for blocked-by-frame or X-Frame-Options errors.
+
+Specific questions:
+
+Is this failing because the Replit preview runs inside an iframe and Google blocks being embedded?
+
+Should I force auth to open in a new tab or use ux_mode: 'popup' to avoid the iframe?
+
+Are there Replit-specific redirect URIs or domains I must whitelist beyond *.repl.co / *.replit.dev?
+
+Any known CORS/cookie settings required for Google OAuth on Replit?
+
+Extras:
+
+Console errors (screenshots): [attach]
+
+Network trace of the failed request: [attach]
+
+Goal:
+Get Google Sign-In working reliably on Replit (both in preview and when opened in a new tab), with correct redirect/cookie settings.

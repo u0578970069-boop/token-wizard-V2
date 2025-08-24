@@ -93,7 +93,21 @@ export default function AuthPage() {
   };
 
   const handleGoogleAuth = () => {
-    window.location.href = "/api/auth/google";
+    // Open in new window to avoid iframe restrictions in Replit preview
+    const popup = window.open(
+      "/api/auth/google", 
+      "google-auth", 
+      "width=500,height=600,scrollbars=yes,resizable=yes"
+    );
+    
+    // Check for successful auth by polling the popup
+    const checkClosed = setInterval(() => {
+      if (popup?.closed) {
+        clearInterval(checkClosed);
+        // Reload to check if user is now authenticated
+        window.location.reload();
+      }
+    }, 1000);
   };
 
   if (isLoading) {
