@@ -1,0 +1,74 @@
+Title: Google OAuth always redirects to http://localhost:5000/... instead of my Replit URL
+
+Problem:
+After signing in with Google, I’m sent to:
+
+http://localhost:5000/api/auth/google/callback?code=...
+
+
+so the redirect fails on Replit. I need it to go to my Replit domain callback.
+
+Repro
+
+Open app: https://<repl-name>.<username>.repl.co
+
+Click Sign in with Google → complete consent
+
+Google returns to http://localhost:5000/api/auth/google/callback?... (still localhost)
+
+What I expect
+Redirect to https://<repl-name>.<username>.repl.co/api/auth/google/callback and complete the token exchange.
+
+Environment
+
+Backend/framework: [Express/Flask/Django/etc., version]
+
+Auth lib: [Google Identity Services / Passport / NextAuth / etc., version]
+
+Server bind: 0.0.0.0:${PORT} (Replit)
+
+Repl URL(s): https://<repl-name>.<username>.repl.co (and/or .replit.dev)
+
+Current config (minimal)
+
+// FRONTEND (GIS button/init) — if applicable
+google.accounts.id.initialize({
+  client_id: process.env.GOOGLE_CLIENT_ID,
+  // what it's currently using:
+  login_uri: "http://localhost:5000/api/auth/google/callback", // or redirect_uri / data-login_uri
+  ux_mode: "redirect"
+});
+
+// or BACKEND OAuth client
+const client = new OAuth2Client({
+  clientId: process.env.GOOGLE_CLIENT_ID,
+  redirectUri: "http://localhost:5000/api/auth/google/callback" // shows up in final URL
+});
+
+
+Authorized redirect URIs in Google Cloud Console
+
+(current) http://localhost:5000/api/auth/google/callback
+
+(added for prod) https://<repl-name>.<username>.repl.co/api/auth/google/callback
+
+What I tried
+
+Added the Replit callback URL in Google Console.
+
+Changed some places to use the Replit URL, but the final redirect still comes back as localhost.
+
+Verified server listens on 0.0.0.0:${PORT}.
+
+Questions
+
+In Replit, where can localhost:5000 still be coming from (GIS data-login_uri/redirect_uri, backend OAuth client redirectUri, NextAuth/Passport callback, env variable, or reverse proxy)?
+
+What’s the canonical way to force an absolute HTTPS Replit callback in both frontend and backend configs?
+
+Do I need both redirect URIs (local + Replit) in Google Console and switch via env? Any Replit-specific gotchas?
+
+Goal
+Make Google return to https://<repl>.repl.co/api/auth/google/callback (not localhost) so the code exchange succeeds.
+
+Screenshot: shows localhost:5000/api/auth/google/callback?... with “This site can’t be reached.”
