@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
 import Landing from "@/pages/landing";
+import Auth from "@/pages/auth";
 import Chat from "@/pages/chat";
 import Wallet from "@/pages/wallet";
 import Admin from "@/pages/admin";
@@ -25,16 +26,20 @@ function Router() {
   return (
     <Switch>
       {!isAuthenticated ? (
-        <Route path="/" component={Landing} />
+        <>
+          <Route path="/auth" component={Auth} />
+          <Route path="/" component={Landing} />
+          <Route component={Auth} />
+        </>
       ) : (
         <>
           <Route path="/" component={Chat} />
           <Route path="/wallet" component={Wallet} />
           <Route path="/admin" component={Admin} />
           <Route path="/settings" component={Settings} />
+          <Route component={NotFound} />
         </>
       )}
-      <Route component={NotFound} />
     </Switch>
   );
 }

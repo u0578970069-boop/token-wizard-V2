@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated } from "./replitAuth";
+import { setupAuth, isAuthenticated } from "./auth";
 import { openaiService } from "./openai";
 import { stripeService } from "./stripe";
 import { compressionService } from "./compression";
@@ -14,12 +14,12 @@ if (!process.env.STRIPE_SECRET_KEY) {
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
-  await setupAuth(app);
+  setupAuth(app);
 
-  // Auth routes
+  // Get user with wallet info
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
@@ -57,7 +57,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/chat/send', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { 
         conversationId, 
         messages, 
@@ -144,7 +144,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         promptTokens: response.usage.promptTokens,
         completionTokens: response.usage.completionTokens,
         promptTokensPrecompress: compressionStats?.originalTokens,
-        compressionRatio: compressionStats?.ratio,
+        compressionRatio: compressionStats?.ratio?.toString(),
         costMinor: response.usage.costMinor,
         latencyMs: response.latencyMs
       });
@@ -218,7 +218,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const wallet = await storage.updateWalletSettings(userId, {
         autoRechargeEnabled: enabled,
-        autoAmountMinor,
+        autoAmountMinor: amountMinor,
         thresholdMinor,
         monthlyCapMinor
       });

@@ -26,14 +26,16 @@ export const sessions = pgTable(
   (table) => [index("IDX_session_expire").on(table.expire)],
 );
 
-// User storage table for Replit Auth
+// User storage table supporting email/password and Google OAuth
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  email: varchar("email").unique(),
+  email: varchar("email").unique().notNull(),
+  password: varchar("password"), // null for OAuth-only users
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
   emailVerified: boolean("email_verified").default(false),
+  googleId: varchar("google_id").unique(), // Google OAuth ID
   locale: varchar("locale").default('en'),
   currency: varchar("currency").default('USD'),
   lastLoginAt: timestamp("last_login_at"),
@@ -210,6 +212,11 @@ export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+  lastLoginAt: true,
+});
+
+export const createUserSchema = insertUserSchema.omit({
+  googleId: true,
 });
 
 export const insertWalletSchema = createInsertSchema(wallets).omit({
@@ -250,6 +257,7 @@ export const insertAdminAuditSchema = createInsertSchema(adminAudit).omit({
 
 // Types
 export type UpsertUser = z.infer<typeof insertUserSchema>;
+export type CreateUser = z.infer<typeof createUserSchema>;
 export type User = typeof users.$inferSelect;
 export type Wallet = typeof wallets.$inferSelect;
 export type InsertWallet = z.infer<typeof insertWalletSchema>;
