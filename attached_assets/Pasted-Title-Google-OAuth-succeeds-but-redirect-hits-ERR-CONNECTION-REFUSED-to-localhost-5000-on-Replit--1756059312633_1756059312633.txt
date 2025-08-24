@@ -1,0 +1,64 @@
+Title: Google OAuth succeeds, but redirect hits ERR_CONNECTION_REFUSED to localhost:5000 on Replit
+
+Problem:
+After Google auth finishes and I press Continue, I’m redirected to my callback on localhost instead of my Replit domain, so the page shows This site can’t be reached — ERR_CONNECTION_REFUSED.
+
+Failing URL (from address bar):
+
+http://localhost:5000/api/auth/google/callback?code=4%2F0AVMBsJj63-47aiPDyhwy9iWAv-LppcB6EIpAbrW70wS9jazwiiRta17ANG1-SLLrnBm6hQ&scope=email+profile+https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fuserinfo.profile+https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fuserinfo.email+openid&authuser=1&prompt=consent
+
+
+Steps to reproduce
+
+Open app: https://<repl-name>.<username>.repl.co
+
+Click Sign in with Google, complete consent.
+
+Redirect goes to http://localhost:5000/... and fails.
+
+Expected
+Redirect to https://<repl-name>.<username>.repl.co/api/auth/google/callback and complete the code exchange.
+
+Environment
+
+Repl URL: https://<repl-name>.<username>.repl.co
+
+Backend: [Flask/Express/Django/etc.]
+
+Auth lib: [Google Identity Services / Passport / NextAuth / etc., version]
+
+Current redirect_uri in code: [paste exact value]
+
+Google Cloud Console → Authorized redirect URIs:
+
+[list them]
+
+Server bind/port: listens on 0.0.0.0:${PORT} (Replit) / [show start script]
+
+Code/config (minimal)
+
+// OAuth config showing redirect URI
+redirect_uri: "http://localhost:5000/api/auth/google/callback" // current value
+// callback route exists at /api/auth/google/callback
+
+
+What I tried
+
+Set Replit URL in Google Console.
+
+Switched frontend to use absolute HTTPS Replit URL.
+
+Tried ux_mode: 'popup' and 'redirect'.
+
+Verified server listens on 0.0.0.0 and process.env.PORT.
+
+Questions
+
+Where is localhost:5000 being injected on Replit, and how do I force the redirect to my Replit URL?
+
+Do I need both redirect URIs (local + Replit) in Google Console, and how should I switch between them?
+
+Any Replit-specific env/preview caveats (iframe/cookies) I should account for?
+
+Goal
+Have Google redirect back to the Replit callback URL (not localhost) and complete the OAuth flow.
