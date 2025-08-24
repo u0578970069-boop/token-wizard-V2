@@ -76,15 +76,16 @@ export default function Sidebar({
             const isActive = location === item.path;
             return (
               <li key={item.path}>
-                <Link href={item.path}>
-                  <a className={`flex items-center space-x-3 px-3 py-2 rounded-md transition-colors ${
+                <Link 
+                  href={item.path}
+                  className={`flex items-center space-x-3 px-3 py-2 rounded-md transition-colors ${
                     isActive
                       ? "bg-primary/10 text-primary font-medium"
                       : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                  }`}>
-                    <i className={`${item.icon} w-4`}></i>
-                    <span>{item.label}</span>
-                  </a>
+                  }`}
+                >
+                  <i className={`${item.icon} w-4`}></i>
+                  <span>{item.label}</span>
                 </Link>
               </li>
             );
