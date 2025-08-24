@@ -189,7 +189,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Wallet routes
   app.get('/api/wallet', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       
       let wallet = await storage.getWallet(userId);
       if (!wallet) {
@@ -213,7 +213,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/wallet/auto-recharge', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { enabled, amountMinor, thresholdMinor, monthlyCapMinor } = req.body;
       
       const wallet = await storage.updateWalletSettings(userId, {
@@ -234,7 +234,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   if (process.env.STRIPE_SECRET_KEY) {
     app.post("/api/create-payment-intent", isAuthenticated, async (req: any, res) => {
       try {
-        const userId = req.user.claims.sub;
+        const userId = req.user.id;
         const { amountMinor } = req.body;
         
         if (!amountMinor || amountMinor < 100) { // Minimum $1.00
@@ -287,7 +287,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Conversation routes
   app.get('/api/conversations', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { limit = 20, offset = 0 } = req.query;
       
       const conversations = await storage.getUserConversations(userId, parseInt(limit), parseInt(offset));
@@ -314,7 +314,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Usage stats
   app.get('/api/usage/stats', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { fromDate, toDate } = req.query;
       
       const stats = await storage.getUserUsageStats(
@@ -358,7 +358,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/admin/users/:id/credit', isAuthenticated, async (req: any, res) => {
     try {
       // TODO: Check if user is admin
-      const adminUserId = req.user.claims.sub;
+      const adminUserId = req.user.id;
       const { id: targetUserId } = req.params;
       const { amountMinor, reason } = req.body;
       

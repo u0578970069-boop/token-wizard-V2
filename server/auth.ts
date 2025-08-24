@@ -7,7 +7,8 @@ import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
 import connectPg from "connect-pg-simple";
 import { storage } from "./storage";
-import { User as AppUser } from "@shared/schema";
+import { User as AppUser, users } from "@shared/schema";
+import { db } from "./db";
 
 declare global {
   namespace Express {
@@ -112,15 +113,16 @@ export function setupAuth(app: Express) {
                 // Link Google account to existing user
                 user = await storage.updateUserGoogleId(user.id, profile.id);
               } else {
-                // Create new user
-                user = await storage.createUser({
+                // Create new user with Google ID - use UpsertUser type
+                const [newUser] = await db.insert(users).values({
                   email,
                   firstName: profile.name?.givenName || "",
                   lastName: profile.name?.familyName || "",
                   profileImageUrl: profile.photos?.[0]?.value,
                   googleId: profile.id,
                   emailVerified: true, // Google emails are pre-verified
-                });
+                }).returning();
+                user = newUser;
                 
                 // Create wallet for new user
                 await storage.createWallet({ userId: user.id });

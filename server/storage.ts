@@ -33,7 +33,7 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
   getUserByGoogleId(googleId: string): Promise<User | undefined>;
-  createUser(user: CreateUser): Promise<User>;
+  createUser(user: CreateUser | UpsertUser): Promise<User>;
   updateUserGoogleId(id: string, googleId: string): Promise<User>;
   updateUserLastLogin(id: string): Promise<User>;
   
@@ -103,7 +103,7 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async createUser(userData: CreateUser): Promise<User> {
+  async createUser(userData: CreateUser | UpsertUser): Promise<User> {
     const [user] = await db.insert(users).values(userData).returning();
     return user;
   }
